@@ -17,6 +17,8 @@ async def handle_webhook(request: web.Request) -> web.Response:
 async def handle_health(request: web.Request) -> web.Response:
     return web.Response(text="OK")
 
+print("ЗАПУСК APP", flush=True)
+
 async def main():
     app = web.Application()
     app.router.add_post("/webhook", handle_webhook)
