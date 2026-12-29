@@ -6,9 +6,13 @@ from aiohttp import web
 import bot as bot_module
 
 async def handle_webhook(request: web.Request) -> web.Response:
-    update = await request.json()
-    await bot_module.dp.feed_update(bot_module.bot, update)
-    return web.Response(text="OK")
+    try:
+        update = await request.json()
+        await bot_module.dp.feed_update(bot_module.bot, update)
+        return web.Response(text="OK")
+    except Exception as e:
+        print(f"ОШИБКА WEBHOOK: {e}", flush=True)
+        return web.Response(text="OK")
 
 async def handle_health(request: web.Request) -> web.Response:
     return web.Response(text="OK")
