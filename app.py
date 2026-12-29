@@ -8,7 +8,7 @@ import bot as bot_module
 async def handle_webhook(request: web.Request) -> web.Response:
     try:
         update = await request.json()
-        await bot_module.dp.feed_update(bot_module.bot, update)
+        await bot_module.dp.feed_update(bot=bot_module.bot, update=update)
         return web.Response(text="OK")
     except Exception as e:
         print(f"ОШИБКА WEBHOOK: {e}", flush=True)
