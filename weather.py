@@ -1,3 +1,5 @@
+import logging
+
 import aiohttp
 from config import WEATHER_API_KEY
 
@@ -16,12 +18,11 @@ async def get_coordinates(city: str):
                     data = await response.json()
                     if data:
                         return data[0]["lat"], data[0]["lon"]
-                print(f"Ошибка геокодера: {response.status}")
+                logging.error(f"Ошибка геокодера: {response.status}")
                 return None
         except Exception as e:
-            print(f"Ошибка запроса геокодера: {e}")
+            logging.error(f"Ошибка запроса геокодера: {e}")
             return None
-
 
 async def get_temperature(city: str):
     coords = await get_coordinates(city)
@@ -44,8 +45,8 @@ async def get_temperature(city: str):
                 if response.status == 200:
                     data = await response.json()
                     return data["main"]["temp"]
-                print(f"Ошибка погоды: {response.status}")
+                logging.error(f"Ошибка погоды: {response.status}")
                 return None
         except Exception as e:
-            print(f"Ошибка запроса погоды: {e}")
+            logging.error(f"Ошибка запроса погоды: {e}")
             return None

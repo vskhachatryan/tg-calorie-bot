@@ -1,3 +1,5 @@
+import logging
+
 import aiohttp
 
 async def get_food_info(product_name: str):
@@ -14,7 +16,7 @@ async def get_food_info(product_name: str):
         try:
             async with session.get(url, params=params, timeout=15, ssl=False) as response:
                 if response.status != 200:
-                    print(f"Ошибка OpenFoodFacts: {response.status}")
+                    logging.error(f"Ошибка OpenFoodFacts: {response.status}")
                     return None
 
                 data = await response.json()
@@ -30,5 +32,5 @@ async def get_food_info(product_name: str):
                 return name, calories
 
         except Exception as e:
-            print(f"Ошибка запроса OpenFoodFacts: {e}")
+            logging.error(f"Ошибка запроса OpenFoodFacts: {e}")
             return None

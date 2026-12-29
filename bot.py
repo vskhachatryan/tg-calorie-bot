@@ -1,10 +1,10 @@
 import asyncio
+import logging
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command
-from aiogram.types import Message
+from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
-from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
 from aiogram import BaseMiddleware
 from typing import Callable, Dict, Any, Awaitable
 
@@ -12,6 +12,8 @@ from config import TOKEN
 
 from weather import get_temperature
 from food import get_food_info
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 bot = Bot(token=TOKEN, timeout=60)
 
@@ -27,7 +29,7 @@ class LoggingMiddleware(BaseMiddleware):
         data: Dict[str, Any],
     ) -> Any:
         text = event.text if event.text else "<без текста>"
-        print(f"Получено сообщение: {text}")
+        logging.info(f"Получено сообщение: {text}")
         return await handler(event, data)
 
 dp.message.middleware(LoggingMiddleware())
@@ -168,7 +170,7 @@ async def process_city(message: Message, state: FSMContext):
     temperature = await get_temperature(data.get("city"))
     if temperature is not None and temperature > 25:
         water_goal += 700
-    
+
     users[user_id] = {
         "weight": data.get("weight"),
         "height": data.get("height"),

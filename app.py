@@ -1,23 +1,25 @@
 import asyncio
+import logging
 import os
 
 from aiohttp import web
 
 import bot as bot_module
 
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+
 async def handle_webhook(request: web.Request) -> web.Response:
     try:
         update = await request.json()
+        logging.info(f"Получено обновление: {update.get('update_id')}")
         await bot_module.dp.feed_raw_update(bot=bot_module.bot, update=update)
         return web.Response(text="OK")
     except Exception as e:
-        print(f"ОШИБКА WEBHOOK: {e}", flush=True)
+        logging.error(f"ОШИБКА WEBHOOK: {e}")
         return web.Response(text="OK")
 
 async def handle_health(request: web.Request) -> web.Response:
     return web.Response(text="OK")
-
-print("ЗАПУСК APP", flush=True)
 
 async def main():
     app = web.Application()
@@ -30,16 +32,14 @@ async def main():
     public_url = os.environ.get("RENDER_EXTERNAL_URL")
     if public_url:
         webhook_url = f"{public_url}/webhook"
-        print("ПЕРЕД set_webhook", flush=True)
         await bot_module.bot.set_webhook(webhook_url)
-        print("ПОСЛЕ set_webhook", flush=True)
-        print(f"Webhook установлен: {webhook_url}")
+        logging.info(f"Webhook установлен: {webhook_url}")
 
     runner = web.AppRunner(app)
     await runner.setup()
     site = web.TCPSite(runner, "0.0.0.0", port)
     await site.start()
-    print(f"Сервер запущен на порту {port}")
+    logging.info(f"Сервер запущен на порту {port}")
 
     await asyncio.Event().wait()
 
@@ -47,4 +47,4 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        print("Сервер остановлен.")
+        logging.info("Сервер остановлен.")
