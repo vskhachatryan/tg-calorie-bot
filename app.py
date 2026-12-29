@@ -30,7 +30,9 @@ async def main():
     public_url = os.environ.get("RENDER_EXTERNAL_URL")
     if public_url:
         webhook_url = f"{public_url}/webhook"
+        print("ПЕРЕД set_webhook", flush=True)
         await bot_module.bot.set_webhook(webhook_url)
+        print("ПОСЛЕ set_webhook", flush=True)
         print(f"Webhook установлен: {webhook_url}")
 
     runner = web.AppRunner(app)
