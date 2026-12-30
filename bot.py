@@ -509,9 +509,9 @@ async def cmd_recommend(message: Message, state: FSMContext):
     for name, rate in WORKOUT_RATES.items():
         minutes = ceil(over / rate)
         if minutes > 120:
-            lines.append(f"- {name.capitalize()} — {minutes} мин (лучше комбинировать)")
+            lines.append(f"- {name.capitalize()} - {minutes} мин (лучше комбинировать)")
         else:
-            lines.append(f"- {name.capitalize()} — {minutes} мин")
+            lines.append(f"- {name.capitalize()} - {minutes} мин")
 
     await message.answer("\n".join(lines))
 
