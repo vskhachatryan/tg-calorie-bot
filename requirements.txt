@@ -22,7 +22,7 @@ magic-filter==1.0.12
 MarkupSafe==3.0.4
 matplotlib==3.11.2
 multidict==7.3.0
-numpy==2.6.0
+numpy==2.4.6
 packaging==26.4
 pillow==13.0.0
 propcache==0.5.4
