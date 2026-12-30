@@ -416,6 +416,7 @@ async def _save_workout(message: Message, profile: dict, workout_type: str, minu
 
     extra_water = (minutes // 30) * 200
     profile["logged_water"] += extra_water
+    _update_history(profile, "water", extra_water)
 
     await message.answer(
         f"{workout_type.capitalize()} {minutes} мин - {burned} ккал.\n"
