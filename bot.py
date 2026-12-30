@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from datetime import date
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command
 from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
@@ -13,6 +14,11 @@ from config import TOKEN
 from weather import get_temperature
 from food import get_food_info
 
+import io
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 bot = Bot(token=TOKEN, timeout=60)
@@ -20,6 +26,44 @@ bot = Bot(token=TOKEN, timeout=60)
 dp = Dispatcher()
 
 users = {}
+
+def _update_history(profile: dict, key: str, value: float):
+    today = date.today().isoformat()
+    profile.setdefault("history", {})
+    profile["history"].setdefault(today, {"water": 0, "calories": 0, "burned": 0})
+    profile["history"][today][key] += value
+
+def _build_graphs(history: dict) -> io.BytesIO:
+    dates = [date.today().toordinal() - i for i in range(6, -1, -1)]
+    dates_str = [date.fromordinal(d).isoformat() for d in dates]
+
+    water = [history.get(d, {}).get("water", 0) for d in dates_str]
+    calories = [history.get(d, {}).get("calories", 0) for d in dates_str]
+    burned = [history.get(d, {}).get("burned", 0) for d in dates_str]
+
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 7))
+
+    ax1.plot(dates_str, water, marker="o", color="tab:blue")
+    ax1.set_title("Вода (мл)")
+    ax1.set_ylabel("мл")
+    ax1.grid(True, alpha=0.3)
+    ax1.tick_params(axis="x", rotation=45)
+
+    ax2.plot(dates_str, calories, marker="o", color="tab:orange", label="Потреблено")
+    ax2.plot(dates_str, burned, marker="o", color="tab:red", label="Сожжено")
+    ax2.set_title("Калории (ккал)")
+    ax2.set_ylabel("ккал")
+    ax2.grid(True, alpha=0.3)
+    ax2.tick_params(axis="x", rotation=45)
+    ax2.legend()
+
+    fig.tight_layout()
+
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png")
+    buf.seek(0)
+    plt.close(fig)
+    return buf
 
 class LoggingMiddleware(BaseMiddleware):
     async def __call__(
@@ -111,6 +155,7 @@ async def cmd_help(message: Message):
         "/log_food - объем употреблённой пищи\n"
         "/log_workout - записать тренировку\n"
         "/check_progress - прогресс по воде и калориям\n"
+        "/graphs - графики прогресса\n"
         "/help - справочная информация"
     )
 
@@ -183,6 +228,7 @@ async def process_city(message: Message, state: FSMContext):
         "logged_water": 0,
         "logged_calories": 0,
         "burned_calories": 0,
+        "history": {},
     }
 
     await message.answer(
@@ -232,6 +278,7 @@ async def cmd_log_water(message: Message):
         return
 
     profile["logged_water"] += amount
+    _update_history(profile, "water", amount)
     remaining = profile["water_goal"] - profile["logged_water"]
 
     await message.answer(
@@ -291,6 +338,7 @@ async def process_food_grams(message: Message, state: FSMContext):
 
     calories = calories_per_100g * grams / 100
     profile["logged_calories"] += calories
+    _update_history(profile, "calories", calories)
 
     await message.answer(
         f"Записано: {round(calories, 1)} ккал.\n"
@@ -362,6 +410,7 @@ async def _save_workout(message: Message, profile: dict, workout_type: str, minu
     rate = WORKOUT_RATES.get(workout_type.lower(), 7)
     burned = minutes * rate
     profile["burned_calories"] += burned
+    _update_history(profile, "burned", burned)
 
     extra_water = (minutes // 30) * 200
     profile["logged_water"] += extra_water
@@ -398,6 +447,19 @@ async def cmd_check_progress(message: Message):
         f"- Сожжено: {burned} ккал.\n"
         f"- Баланс: {balance} ккал."
     )
+
+@dp.message(Command("graphs"))
+async def cmd_graphs(message: Message):
+    user_id = message.from_user.id
+    profile = users.get(user_id)
+    if not profile:
+        await message.answer("Профиль не найден. Введите /set_profile.")
+        return
+
+    history = profile.get("history", {})
+    buf = _build_graphs(history, profile.get("calorie_goal", 0))
+    buf.name = "graphs.png"
+    await message.answer_photo(buf)
 
 async def main():
     print("Бот запущен!")
