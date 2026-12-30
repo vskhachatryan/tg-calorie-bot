@@ -457,7 +457,7 @@ async def cmd_graphs(message: Message):
         return
 
     history = profile.get("history", {})
-    buf = _build_graphs(history, profile.get("calorie_goal", 0))
+    buf = _build_graphs(history)
     buf.name = "graphs.png"
     await message.answer_photo(buf)
 
