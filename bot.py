@@ -320,6 +320,31 @@ async def cmd_log_food(message: Message, state: FSMContext):
     )
     await state.set_state(ProfileForm.food_grams)
 
+@dp.message(Command("log_workout"))
+async def cmd_log_workout(message: Message, state: FSMContext):
+    await state.clear()
+    user_id = message.from_user.id
+    profile = users.get(user_id)
+    if not profile:
+        await message.answer("Профиль не найден. Введите /set_profile.")
+        return
+
+    parts = message.text.split(maxsplit=2)
+    if len(parts) >= 3:
+        workout_type = parts[1]
+        try:
+            minutes = int(parts[2])
+        except ValueError:
+            await message.answer("Время должно быть числом. Пример: /log_workout бег 30")
+            return
+        await _save_workout(message, profile, workout_type, minutes)
+        return
+
+    await message.answer(
+        "Выберите тип тренировки:",
+        reply_markup=workout_keyboard,
+    )
+    await state.set_state(ProfileForm.workout_type)
 
 @dp.message(ProfileForm.food_grams)
 async def process_food_grams(message: Message, state: FSMContext):
@@ -347,33 +372,6 @@ async def process_food_grams(message: Message, state: FSMContext):
         f"Записано: {round(calories, 1)} ккал.\n"
         f"Всего потреблено: {round(profile['logged_calories'], 1)} ккал."
     )
-
-@dp.message(Command("log_workout"))
-async def cmd_log_workout(message: Message, state: FSMContext):
-    await state.clear()
-    user_id = message.from_user.id
-    profile = users.get(user_id)
-    if not profile:
-        await message.answer("Профиль не найден. Введите /set_profile.")
-        return
-
-    parts = message.text.split(maxsplit=2)
-    if len(parts) >= 3:
-        workout_type = parts[1]
-        try:
-            minutes = int(parts[2])
-        except ValueError:
-            await message.answer("Время должно быть числом. Пример: /log_workout бег 30")
-            return
-        await _save_workout(message, profile, workout_type, minutes)
-        return
-
-    await message.answer(
-        "Выберите тип тренировки:",
-        reply_markup=workout_keyboard,
-    )
-    await state.set_state(ProfileForm.workout_type)
-
 
 @dp.message(ProfileForm.workout_type)
 async def process_workout_type(message: Message, state: FSMContext):
