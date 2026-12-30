@@ -1,5 +1,6 @@
 import asyncio
 import logging
+from math import ceil
 from datetime import date
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command
@@ -171,6 +172,7 @@ async def cmd_help(message: Message):
         "/log_workout - записать тренировку\n"
         "/check_progress - прогресс по воде и калориям\n"
         "/graphs - графики прогресса\n"
+        "/recommend - рекомендации по нагрузке\n"
         "/help - справочная информация"
     )
 
@@ -481,6 +483,37 @@ async def cmd_graphs(message: Message, state: FSMContext):
     await message.answer_photo(
     BufferedInputFile(buf.getvalue(), filename="graphs.png")
     )
+
+@dp.message(Command("recommend"))
+async def cmd_recommend(message: Message, state: FSMContext):
+    await state.clear()
+    user_id = message.from_user.id
+    profile = users.get(user_id)
+    if not profile:
+        await message.answer("Профиль не найден. Введите /set_profile.")
+        return
+
+    today = date.today().isoformat()
+    today_calories = profile.get("history", {}).get(today, {}).get("calories", 0)
+    calorie_goal = profile.get("calorie_goal", 0)
+    over = today_calories - calorie_goal
+
+    if over <= 0:
+        await message.answer(
+            f"Вы в пределах цели: потреблено {round(today_calories, 1)} ккал из {calorie_goal} ккал.\n"
+            "Сжигать ничего не нужно."
+        )
+        return
+
+    lines = [f"Чтобы сжечь {round(over, 1)} лишних ккал, можно:"]
+    for name, rate in WORKOUT_RATES.items():
+        minutes = ceil(over / rate)
+        if minutes > 120:
+            lines.append(f"- {name.capitalize()} — {minutes} мин (лучше комбинировать)")
+        else:
+            lines.append(f"- {name.capitalize()} — {minutes} мин")
+
+    await message.answer("\n".join(lines))
 
 async def main():
     print("Бот запущен!")
