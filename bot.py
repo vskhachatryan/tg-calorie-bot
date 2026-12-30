@@ -3,7 +3,7 @@ import logging
 from datetime import date
 from aiogram import Bot, Dispatcher
 from aiogram.filters import Command
-from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton
+from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton, BufferedInputFile
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import State, StatesGroup
 from aiogram import BaseMiddleware
@@ -462,8 +462,9 @@ async def cmd_graphs(message: Message, state: FSMContext):
 
     history = profile.get("history", {})
     buf = _build_graphs(history)
-    buf.name = "graphs.png"
-    await message.answer_photo(buf)
+    await message.answer_photo(
+    BufferedInputFile(buf.getvalue(), filename="graphs.png")
+    )
 
 async def main():
     print("Бот запущен!")
