@@ -33,29 +33,40 @@ def _update_history(profile: dict, key: str, value: float):
     profile["history"].setdefault(today, {"water": 0, "calories": 0, "burned": 0})
     profile["history"][today][key] += value
 
-def _build_graphs(history: dict) -> io.BytesIO:
+def _build_graphs(history: dict, water_goal: int, calorie_goal: int) -> io.BytesIO:
     dates = [date.today().toordinal() - i for i in range(6, -1, -1)]
     dates_str = [date.fromordinal(d).isoformat() for d in dates]
 
     water = [history.get(d, {}).get("water", 0) for d in dates_str]
+    water_left = [max(0, water_goal - w) for w in water]
     calories = [history.get(d, {}).get("calories", 0) for d in dates_str]
     burned = [history.get(d, {}).get("burned", 0) for d in dates_str]
 
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 7))
 
-    ax1.plot(dates_str, water, marker="o", color="tab:blue")
+    ax1.plot(dates_str, water, marker="o", color="tab:blue", label="Выпито")
+    ax1.plot(dates_str, water_left, marker="o", color="tab:green", label="Осталось")
     ax1.set_title("Вода (мл)")
     ax1.set_ylabel("мл")
     ax1.grid(True, alpha=0.3)
     ax1.tick_params(axis="x", rotation=45)
+    ax1.legend()
 
     ax2.plot(dates_str, calories, marker="o", color="tab:orange", label="Потреблено")
     ax2.plot(dates_str, burned, marker="o", color="tab:red", label="Сожжено")
-    ax2.set_title("Калории (ккал)")
+    ax2.axhline(calorie_goal, color="green", linestyle="--", label="Цель")
     ax2.set_ylabel("ккал")
     ax2.grid(True, alpha=0.3)
     ax2.tick_params(axis="x", rotation=45)
     ax2.legend()
+
+    today = dates_str[-1]
+    today_calories = history.get(today, {}).get("calories", 0)
+    if today_calories > calorie_goal:
+        over = today_calories - calorie_goal
+        ax2.set_title(f"Калории (ккал) - перевыполнено на {round(over, 1)}")
+    else:
+        ax2.set_title("Калории (ккал)")
 
     fig.tight_layout()
 
@@ -462,7 +473,7 @@ async def cmd_graphs(message: Message, state: FSMContext):
         return
 
     history = profile.get("history", {})
-    buf = _build_graphs(history)
+    buf = _build_graphs(history, profile.get("water_goal", 0), profile.get("calorie_goal", 0))
     await message.answer_photo(
     BufferedInputFile(buf.getvalue(), filename="graphs.png")
     )
