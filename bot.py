@@ -238,7 +238,8 @@ async def process_city(message: Message, state: FSMContext):
     )
 
 @dp.message(Command("profile"))
-async def cmd_profile(message: Message):
+async def cmd_profile(message: Message, state: FSMContext):
+    await state.clear()
     user_id = message.from_user.id
     profile = users.get(user_id)
     if not profile:
@@ -258,7 +259,8 @@ async def cmd_profile(message: Message):
     )
 
 @dp.message(Command("log_water"))
-async def cmd_log_water(message: Message):
+async def cmd_log_water(message: Message, state: FSMContext):
+    await state.clear()
     user_id = message.from_user.id
     profile = users.get(user_id)
     if not profile:
@@ -289,6 +291,7 @@ async def cmd_log_water(message: Message):
 
 @dp.message(Command("log_food"))
 async def cmd_log_food(message: Message, state: FSMContext):
+    await state.clear()
     user_id = message.from_user.id
     profile = users.get(user_id)
     if not profile:
@@ -347,6 +350,7 @@ async def process_food_grams(message: Message, state: FSMContext):
 
 @dp.message(Command("log_workout"))
 async def cmd_log_workout(message: Message, state: FSMContext):
+    await state.clear()
     user_id = message.from_user.id
     profile = users.get(user_id)
     if not profile:
@@ -421,7 +425,8 @@ async def _save_workout(message: Message, profile: dict, workout_type: str, minu
     )
 
 @dp.message(Command("check_progress"))
-async def cmd_check_progress(message: Message):
+async def cmd_check_progress(message: Message, state: FSMContext):
+    await state.clear()
     user_id = message.from_user.id
     profile = users.get(user_id)
     if not profile:
@@ -449,7 +454,8 @@ async def cmd_check_progress(message: Message):
     )
 
 @dp.message(Command("graphs"))
-async def cmd_graphs(message: Message):
+async def cmd_graphs(message: Message, state: FSMContext):
+    await state.clear()
     user_id = message.from_user.id
     profile = users.get(user_id)
     if not profile:
