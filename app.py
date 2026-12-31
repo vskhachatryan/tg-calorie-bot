@@ -8,6 +8,7 @@ import bot as bot_module
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
+# Принимает webhook-запросы от тг и передает обновление в aiogram (заработало после того, как указала не feed_update, а feed_raw_update)
 async def handle_webhook(request: web.Request) -> web.Response:
     try:
         update = await request.json()
@@ -18,10 +19,13 @@ async def handle_webhook(request: web.Request) -> web.Response:
         logging.error(f"ОШИБКА WEBHOOK: {e}")
         return web.Response(text="OK")
 
+# Проверяет работоспособность сервиса
 async def handle_health(request: web.Request) -> web.Response:
     return web.Response(text="OK")
 
+# Поднимает aiohttp-сервер на $PORT и ставит webhook на RENDER_EXTERNAL_URL/webhook
 async def main():
+    # Маршруты /webhook, /health и / 
     app = web.Application()
     app.router.add_post("/webhook", handle_webhook)
     app.router.add_get("/health", handle_health)
@@ -29,6 +33,7 @@ async def main():
 
     port = int(os.environ.get("PORT", 10000))
 
+    # RENDER_EXTERNAL_URL подставляется Render автоматически
     public_url = os.environ.get("RENDER_EXTERNAL_URL")
     if public_url:
         webhook_url = f"{public_url}/webhook"

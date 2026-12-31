@@ -15,6 +15,7 @@ from config import TOKEN
 from weather import get_temperature
 from food import get_food_info
 
+# Ставим matplotlib в режиме "Agg", чтобы графики рисовались на сервере без дисплея
 import io
 import matplotlib
 matplotlib.use("Agg")
@@ -28,12 +29,14 @@ dp = Dispatcher()
 
 users = {}
 
+# Помогает обновлять дневную историю поведения пользователя
 def _update_history(profile: dict, key: str, value: float):
     today = date.today().isoformat()
     profile.setdefault("history", {})
     profile["history"].setdefault(today, {"water": 0, "calories": 0, "burned": 0})
     profile["history"][today][key] += value
 
+# Функция строит два графика по объему выпитой воды и употребленных калорий
 def _build_graphs(history: dict, water_goal: int, calorie_goal: int) -> io.BytesIO:
     dates = [date.today().toordinal() - i for i in range(6, -1, -1)]
     dates_str = [date.fromordinal(d).isoformat() for d in dates]
@@ -77,6 +80,7 @@ def _build_graphs(history: dict, water_goal: int, calorie_goal: int) -> io.Bytes
     plt.close(fig)
     return buf
 
+# Нужно для логирования каждого входящего сообщения
 class LoggingMiddleware(BaseMiddleware):
     async def __call__(
         self,
@@ -90,7 +94,7 @@ class LoggingMiddleware(BaseMiddleware):
 
 dp.message.middleware(LoggingMiddleware())
 
-# Коэффициент сожженных калорий в минуту для разных типов тренировок
+# Коэффициент сожженных калорий в минуту для разных типов тренировок (лишь примерные значения)
 WORKOUT_RATES = {
     "бег": 10,
     "ходьба": 5,
@@ -99,6 +103,7 @@ WORKOUT_RATES = {
     "силовая": 6,
 }
 
+# Реализация выбора типа тренировки через клавиатуру (фиксируем 5 вариантов для удобства)
 workout_keyboard = ReplyKeyboardMarkup(
     keyboard=[
         [KeyboardButton(text="Бег"), KeyboardButton(text="Ходьба")],
@@ -108,6 +113,8 @@ workout_keyboard = ReplyKeyboardMarkup(
     resize_keyboard=True,
 )
 
+# Переводим минуты физ. активности в коэффициент
+# Взято не из головы, а из официальных таблиц PAL 
 def minutes_to_pal(minutes: int) -> float:
     """Поиск коэффициент физ. активности (PAL)"""
     if minutes <= 15:
@@ -120,6 +127,7 @@ def minutes_to_pal(minutes: int) -> float:
         return 1.725
     return 1.9
 
+# Идея такая: 30 мл + 500 мл за каждые 30 мин активности
 def calculate_norms(weight, height, age, sex, activity):
     """Формула Миффлина-Сан Жеора"""
     weight = float(weight)
@@ -150,6 +158,7 @@ class ProfileForm(StatesGroup):
     workout_type = State()
     workout_minutes = State()
 
+# Реализация команды /start с приветствием, мини-инструкцией по работе с ботом и дисклеймером
 @dp.message(Command("start"))
 async def cmd_start(message: Message):
     await message.answer(
@@ -160,6 +169,7 @@ async def cmd_start(message: Message):
         parse_mode="HTML"
     )
 
+# Реализация команды /help с набором команд
 @dp.message(Command("help"))
 async def cmd_help(message: Message):
     await message.answer(
@@ -176,6 +186,8 @@ async def cmd_help(message: Message):
         "/help - справочная информация"
     )
 
+# Реализация команды /set_profile для заполнения профиля пользователя
+# Отметим также команду await state.clear(), она нужна сбрасывать предыдущее состояние вопроса 
 @dp.message(Command("set_profile"))
 async def start_profile(message: Message, state: FSMContext):
     await state.clear()
@@ -212,6 +224,7 @@ async def process_activity(message: Message, state: FSMContext):
     await message.answer("В каком городе вы живете?")
     await state.set_state(ProfileForm.city)
 
+# Сохраняем профиль пользователя и счетчики, а также вводим history для создания графика по дням
 @dp.message(ProfileForm.city)
 async def process_city(message: Message, state: FSMContext):
     await state.update_data(city=message.text)
@@ -275,6 +288,7 @@ async def cmd_profile(message: Message, state: FSMContext):
         f"Норма калорий: {profile['calorie_goal']} ккал"
     )
 
+# Реализация команды /log_water для записи объема выпитой воды с обновляющейся историей 
 @dp.message(Command("log_water"))
 async def cmd_log_water(message: Message, state: FSMContext):
     await state.clear()
@@ -306,6 +320,7 @@ async def cmd_log_water(message: Message, state: FSMContext):
         f"Осталось: {remaining} мл."
     )
 
+# Реализация команды /log_food с поиском продукта и граммовки
 @dp.message(Command("log_food"))
 async def cmd_log_food(message: Message, state: FSMContext):
     await state.clear()
@@ -337,6 +352,7 @@ async def cmd_log_food(message: Message, state: FSMContext):
     )
     await state.set_state(ProfileForm.food_grams)
 
+# Реализация команды /log_workout с выбором тренировки и записью потраченных минут за тренировкой 
 @dp.message(Command("log_workout"))
 async def cmd_log_workout(message: Message, state: FSMContext):
     await state.clear()
@@ -363,6 +379,7 @@ async def cmd_log_workout(message: Message, state: FSMContext):
     )
     await state.set_state(ProfileForm.workout_type)
 
+# Ввод граммов, расчет калорий, запись данных в профиль пользователя и историю
 @dp.message(ProfileForm.food_grams)
 async def process_food_grams(message: Message, state: FSMContext):
     try:
@@ -390,6 +407,7 @@ async def process_food_grams(message: Message, state: FSMContext):
         f"Всего потреблено: {round(profile['logged_calories'], 1)} ккал."
     )
 
+# Предоставление возможности выбора тренировки через панель/клавиатуру
 @dp.message(ProfileForm.workout_type)
 async def process_workout_type(message: Message, state: FSMContext):
     workout_type = message.text.strip().lower()
@@ -404,7 +422,7 @@ async def process_workout_type(message: Message, state: FSMContext):
     await message.answer("Сколько минут длилась тренировка?")
     await state.set_state(ProfileForm.workout_minutes)
 
-
+# Ввод минут, потраченных за тренировкой, и демонастрация соженных калорий 
 @dp.message(ProfileForm.workout_minutes)
 async def process_workout_minutes(message: Message, state: FSMContext):
     try:
@@ -424,7 +442,7 @@ async def process_workout_minutes(message: Message, state: FSMContext):
 
     await _save_workout(message, profile, workout_type, minutes)
 
-
+# Запись сожженных калорий и рекомендация по объему выпитой дополнительно воды (200 мл за каждые 30 мин)
 async def _save_workout(message: Message, profile: dict, workout_type: str, minutes: int):
     rate = WORKOUT_RATES.get(workout_type.lower(), 7)
     burned = minutes * rate
@@ -440,6 +458,7 @@ async def _save_workout(message: Message, profile: dict, workout_type: str, minu
         f"Дополнительно: выпейте {extra_water} мл воды."
     )
 
+# Реализация команды /check_progress с результатами по сожженных калорий и выпитой воды
 @dp.message(Command("check_progress"))
 async def cmd_check_progress(message: Message, state: FSMContext):
     await state.clear()
@@ -469,6 +488,7 @@ async def cmd_check_progress(message: Message, state: FSMContext):
         f"- Баланс: {balance} ккал."
     )
 
+# Реализация команды /graphs для построения графиков
 @dp.message(Command("graphs"))
 async def cmd_graphs(message: Message, state: FSMContext):
     await state.clear()
@@ -481,9 +501,10 @@ async def cmd_graphs(message: Message, state: FSMContext):
     history = profile.get("history", {})
     buf = _build_graphs(history, profile.get("water_goal", 0), profile.get("calorie_goal", 0))
     await message.answer_photo(
-    BufferedInputFile(buf.getvalue(), filename="graphs.png")
+        BufferedInputFile(buf.getvalue(), filename="graphs.png")
     )
 
+# Реализация команды /recommend с рекомендациями по тренировкам в случае перебора калорий
 @dp.message(Command("recommend"))
 async def cmd_recommend(message: Message, state: FSMContext):
     await state.clear()

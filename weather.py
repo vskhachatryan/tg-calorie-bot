@@ -3,6 +3,7 @@ import logging
 import aiohttp
 from config import WEATHER_API_KEY
 
+# Используем геокодер OpenWeatherMap  
 async def get_coordinates(city: str):
     url = "https://api.openweathermap.org/geo/1.0/direct"
     params = {
@@ -24,11 +25,13 @@ async def get_coordinates(city: str):
             logging.error(f"Ошибка запроса геокодера: {e}")
             return None
 
+# Ищем текущую температуру в городе в цельсиях 
 async def get_temperature(city: str):
     coords = await get_coordinates(city)
     if coords is None:
         return None
 
+    # Также переводим названия городов на русский
     lat, lon = coords
     url = "https://api.openweathermap.org/data/2.5/weather"
     params = {

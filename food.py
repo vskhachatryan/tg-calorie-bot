@@ -1,6 +1,7 @@
 import logging
 import aiohttp
 
+# Продвинутый расчет калорийности через оценку продукта по 4-м критериям: 1) наличие калорий, 2) точное совпадение по названию, 3) вхождение запроса в название, 4) популярность 
 def _score_product(product: dict, query: str) -> tuple:
     name = (product.get("product_name") or product.get("product_name_ru") or "").lower()
     query_lower = query.lower()
@@ -13,6 +14,7 @@ def _score_product(product: dict, query: str) -> tuple:
 
     return (has_calories, exact, contains, popularity)
 
+# Ищем продукт в OpenFoodFacts и выбираем лучший из нескольких вариантов 
 async def get_food_info(product_name: str):
     url = "https://search.openfoodfacts.org/search"
     params = {
